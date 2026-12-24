@@ -1,35 +1,44 @@
-:root { --amber: #ffb000; --bright: #ffd37a; --dim: #b57d00; --line: #4a3300; --red: #ff5a4d; }
+:root {
+  --amber: #ffa028; --white: #fff; --up: #1fdc4a; --down: #ff433d;
+  --menu: #8c0f1c; --tab: #46586e; --tab-on: #a9bccf; --navy: #0c1f5c; --volume: #2f5f9e;
+  --line: #3a4450; --grid: #171b20; --alert: #d4000f;
+}
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body { background: #000; color: var(--amber); font: 14px/1.35 ui-monospace, Consolas, Menlo, "DejaVu Sans Mono", monospace;
-  font-variant-numeric: tabular-nums; display: flex; flex-direction: column; padding: 6px; gap: 4px; }
-#command { display: flex; align-items: center; gap: 8px; border: 1px solid var(--amber); padding: 0 8px; }
-#command:focus-within { outline: 1px solid var(--bright); }
-#ticker { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--bright); font: inherit; font-size: 16px;
-  text-transform: uppercase; padding: 9px 0; }
-#ticker::placeholder { color: var(--dim); text-transform: none; }
-#clock { white-space: nowrap; }
-#reply { min-height: 1.35em; padding: 0 2px; }
-#reply.bad { color: var(--red); }
+  font-variant-numeric: tabular-nums; display: flex; flex-direction: column; padding: 4px; gap: 3px; }
+#command { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 4px; }
+#ticker { flex: 1; min-width: 0; background: var(--amber); border: 0; border-radius: 0; color: #000; font: inherit; font-size: 16px;
+  font-weight: bold; text-transform: uppercase; padding: 6px 8px; }
+#ticker:focus { outline: 2px solid var(--white); outline-offset: -2px; }
+#ticker::placeholder { color: #4a2c00; opacity: 1; font-weight: normal; text-transform: none; }
+#clock { white-space: nowrap; color: var(--white); }
+#reply { min-height: 1.35em; padding: 0 4px; }
+#reply.bad, .down { color: var(--down); }
+.up { color: var(--up); }
 main { flex: 1; min-height: 0; display: flex; }
 .panel { flex: 1; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--line); }
-.panel header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.panel header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 4px 8px; }
 h1 { font-size: 16px; }
-#price { font-size: 22px; color: var(--bright); }
-.info { color: var(--dim); font-size: 12px; }
-nav { margin-left: auto; display: flex; }
-nav button { background: none; border: 0; color: var(--amber); font: inherit; padding: 6px 9px; cursor: pointer; }
-nav button:hover { color: var(--bright); }
-nav button:focus-visible { outline: 1px solid var(--bright); }
-nav button[aria-pressed=true] { background: var(--amber); color: #000; }
-#alert { background: var(--red); color: #000; font-weight: bold; padding: 5px 8px; }
+#price { font-size: 22px; color: var(--white); }
+.info { font-size: 12px; }
+.bar { display: flex; align-items: stretch; gap: 14px; background: var(--menu); color: var(--white); padding-left: 8px; }
+.bar > span { align-self: center; white-space: nowrap; }
+nav { display: flex; gap: 2px; }
+nav button { background: var(--tab); border: 0; border-radius: 0; color: var(--white); font: inherit; padding: 4px 12px; cursor: pointer; }
+nav button:hover { background: #5c718b; }
+nav button:focus-visible { outline: 2px solid var(--white); outline-offset: -2px; }
+nav button[aria-pressed=true] { background: var(--tab-on); color: #000; font-weight: bold; }
+#alert { background: var(--alert); color: var(--white); font-weight: bold; padding: 5px 8px; }
 #chart { flex: 1; min-height: 260px; position: relative; }
 .stale #chart { opacity: .4; }
-.stale #price { color: var(--dim); text-decoration: line-through; }
-.panel footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: 4px 8px; border-top: 1px solid var(--line); }
+.stale #price { color: #9a9a9a; text-decoration: line-through; }
+.panel footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: 4px 8px; background: var(--navy); color: var(--white); }
 @media (max-width: 600px) {
   #clock { font-size: 12px; }
-  nav { margin-left: -9px; width: calc(100% + 18px); }
+  .bar { padding: 0; }
+  .bar > span { display: none; }
+  nav { width: 100%; }
   nav button { flex: 1; padding: 11px 0; }
 }

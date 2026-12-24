@@ -20,11 +20,11 @@
       <h1 id="pair">Loading</h1>
       <strong id="price"></strong>
       <span id="price-info" class="info"></span>
-      <nav id="timeframes" aria-label="Candle length"></nav>
     </header>
+    <div class="bar"><span>Candle length</span><nav id="timeframes" aria-label="Candle length"></nav></div>
     <p id="alert" role="alert" hidden></p>
     <div id="chart"></div>
-    <footer class="info"><span id="chart-info"></span><span>Filled = up, hollow = down. Bars below = volume.</span></footer>
+    <footer class="info"><span id="chart-info"></span><span><b class="up">Green = up</b>, <b class="down">red = down</b>. Blue bars = volume.</span></footer>
   </section>
 </main>
 <script src="/static/lib/lightweight-charts-5.4.0.js"></script>

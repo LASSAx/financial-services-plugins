@@ -29,20 +29,21 @@ function axisLabel(seconds, type) {
   return barLabel(seconds, false);
 }
 
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const chart = LightweightCharts.createChart($("chart"), {
   autoSize: true,
-  layout: { background: { color: "#000" }, textColor: "#ffb000", fontFamily: getComputedStyle(document.body).fontFamily },
-  grid: { vertLines: { color: "#1f1600" }, horzLines: { color: "#1f1600" } },
-  rightPriceScale: { borderColor: "#4a3300" },
-  timeScale: { borderColor: "#4a3300", timeVisible: true, tickMarkFormatter: axisLabel },
+  layout: { background: { color: "#000" }, textColor: css("--amber"), fontFamily: getComputedStyle(document.body).fontFamily },
+  grid: { vertLines: { color: css("--grid") }, horzLines: { color: css("--grid") } },
+  rightPriceScale: { borderColor: css("--line") },
+  timeScale: { borderColor: css("--line"), timeVisible: true, tickMarkFormatter: axisLabel },
   localization: { timeFormatter: (t) => barLabel(t, true) },
   crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
 });
 const candles = chart.addSeries(LightweightCharts.CandlestickSeries, {
-  upColor: "#ffb000", downColor: "#000", borderUpColor: "#ffb000", borderDownColor: "#ffb000", wickUpColor: "#ffb000", wickDownColor: "#ffb000", priceLineColor: "#ffb000",
+  upColor: css("--up"), downColor: css("--down"), borderVisible: false, wickUpColor: css("--up"), wickDownColor: css("--down"),
 });
 const volume = chart.addSeries(LightweightCharts.HistogramSeries, {
-  priceScaleId: "", priceFormat: { type: "volume" }, color: "#5c4000", lastValueVisible: false, priceLineVisible: false,
+  priceScaleId: "", priceFormat: { type: "volume" }, color: css("--volume"), lastValueVisible: false, priceLineVisible: false,
 });
 volume.priceScale().applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
 candles.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.2 } });
