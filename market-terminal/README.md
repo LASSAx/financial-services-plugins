@@ -7,6 +7,7 @@ Needs Python 3.12 or newer. From this folder:
     .venv/bin/python server.py
 
 Then open http://127.0.0.1:8900. Type a coin such as `ETH` and press Enter.
+`ADD DOGE` and `DEL SOL` change the watchlist, which is saved in `watchlist.json`.
 
 Tests: `.venv/bin/python -m unittest discover tests`
 

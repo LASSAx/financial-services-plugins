@@ -100,6 +100,7 @@ async function load(next) {
     shown = data;
     markTimeframe();
     draw(data, isNew);
+    dispatchEvent(new Event("chart-opened"));
     if (isNew) reply(`${data.pair} open.`);
   } else if (isNew && shown) {
     // A failed switch leaves the old chart up, clearly still the old one.
@@ -127,9 +128,14 @@ $("command").onsubmit = (event) => {
   const symbol = $("ticker").value.trim().toUpperCase();
   if (!symbol) return;
   $("ticker").value = "";
+  const [word, ...rest] = symbol.split(/\s+/);
+  if (word === "ADD" || word === "DEL") return void editWatchlist(word.toLowerCase(), rest.join(""));
+  openTicker(symbol);
+};
+function openTicker(symbol) {
   reply(`Opening ${symbol}`);
   load({ ...view, symbol });
-};
+}
 
 const tick = () => { $("clock").textContent = `${clock(Date.now())} ${ZONE}`; };
 tick();

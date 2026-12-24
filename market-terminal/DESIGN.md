@@ -17,4 +17,8 @@
 **Step 2 (built):** Coinbase candles and last price through ccxt, refreshed every 3 seconds and drawn with lightweight-charts.
 Coinbase serves old saved candles unless asked for an exact time window, so the program always sends one.
 
-**Later, one at a time:** watchlist, order book, whale trades, stocks, SEC filings, DeFi TVL, strategy tester, AI analysts.
+**Step 3, watchlist (built):** Coinbase last price against the one-minute candle from 24 hours ago, refreshed every 10 seconds.
+Coinbase's own 24-hour "open" proved unreliable (it does not start exactly 24 hours ago), so it is not used.
+Edited with `ADD` and `DEL`, or the x on a row. Saved in `watchlist.json` on this computer, never in git.
+
+**Later, one at a time:** order book, whale trades, stocks, SEC filings, DeFi TVL, strategy tester, AI analysts.

@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -8,6 +9,7 @@ from aiohttp.test_utils import TestClient, TestServer
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import server
+from watchlist import DEFAULT, LIMIT, Watchlist, WatchlistError
 
 MARKETS = {"BTC/USD": {"active": True}, "USDT/USD": {"active": True}, "ABC/USDC": {"active": True}, "OLD/USD": {"active": False}}
 
@@ -21,9 +23,14 @@ class FakeExchange:
     async def fetch_ohlcv(self, pair, tf, since, limit):
         if self.down:
             raise ccxt.NetworkError("offline")
+        if time.time() - since / 1000 > 86400:  # the 24-hours-ago question
+            target = time.time() - 86400
+            return [[(target - 120) * 1000, 1, 3, 0.5, 1.6, 10], [(target - 30) * 1000, 1, 9, 0.5, 9, 10]]
         return [[since, 1, 3, 0.5, 2, 10]]
 
     async def fetch_ticker(self, pair):
+        if self.down:
+            raise ccxt.NetworkError("offline")
         return {"last": 2, "timestamp": 123}
 
     async def close(self):
@@ -70,7 +77,10 @@ class CandleWindow(unittest.IsolatedAsyncioTestCase):
 class Api(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.exchange = FakeExchange()
-        self.client = TestClient(TestServer(server.make_app(self.exchange)))
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.file = Path(folder.name) / "watchlist.json"
+        self.client = TestClient(TestServer(server.make_app(self.exchange, self.file)))
         await self.client.start_server()
 
     async def asyncTearDown(self):
@@ -96,6 +106,58 @@ class Api(unittest.IsolatedAsyncioTestCase):
     async def test_fake_ticker_and_bad_timeframe(self):
         self.assertEqual((await self.get("symbol=ZZZZFAKE"))[0], 404)
         self.assertEqual((await self.get("symbol=btc&tf=9m"))[0], 400)
+
+    async def edit(self, action, symbol):
+        r = await self.client.post("/api/watchlist", json={"action": action, "symbol": symbol})
+        return r.status
+
+    async def items(self):
+        return (await (await self.client.get("/api/watchlist")).json())["items"]
+
+    async def test_watchlist_change_is_measured_from_24_hours_ago(self):
+        btc = (await self.items())[0]
+        self.assertAlmostEqual(btc["change"], 0.4)
+        self.assertAlmostEqual(btc["percent"], 25)
+        self.assertEqual((btc["source"], btc["priceTime"]), ("Coinbase", 123))
+
+    async def test_watchlist_add_and_delete(self):
+        self.assertEqual(await self.edit("add", "abc"), 200)
+        self.assertEqual(await self.edit("add", "ABC"), 409)
+        self.assertEqual(await self.edit("add", "ZZZZFAKE"), 404)
+        self.assertEqual(await self.edit("del", "sol"), 200)
+        self.assertEqual(await self.edit("del", "sol"), 409)
+        self.assertEqual(await self.edit("buy", "btc"), 400)
+        self.assertEqual(Watchlist(self.file).pairs, ["BTC/USD", "ETH/USD", "ABC/USDC"])
+
+    async def test_watchlist_source_down_gives_errors_without_numbers(self):
+        self.exchange.down = True
+        for item in await self.items():
+            self.assertIn("error", item)
+            self.assertNotIn("price", item)
+        self.assertEqual(await self.edit("del", "eth"), 200)
+
+    async def test_other_websites_cannot_edit(self):
+        r = await self.client.post("/api/watchlist", data='{"action":"del","symbol":"btc"}', headers={"Content-Type": "text/plain"})
+        self.assertEqual(r.status, 415)
+
+
+class SavedList(unittest.TestCase):
+    def test_damaged_file_is_kept_and_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "watchlist.json"
+            file.write_text("[broken")
+            saved = Watchlist(file)
+            self.assertEqual(saved.pairs, DEFAULT)
+            self.assertIn("damaged", saved.notice)
+            self.assertEqual((Path(folder) / "watchlist.damaged").read_text(), "[broken")
+
+    def test_full_list_refuses_more(self):
+        with tempfile.TemporaryDirectory() as folder:
+            saved = Watchlist(Path(folder) / "watchlist.json")
+            for n in range(LIMIT - len(DEFAULT)):
+                saved.add(f"C{n}/USD")
+            with self.assertRaises(WatchlistError):
+                saved.add("ONE/USD")
 
 
 if __name__ == "__main__":

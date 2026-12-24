@@ -1,5 +1,6 @@
 """Market terminal: reads public market data and serves the page. Never trades."""
 import argparse
+import asyncio
 import re
 import time
 from pathlib import Path
@@ -7,15 +8,21 @@ from pathlib import Path
 import ccxt.async_support as ccxt
 from aiohttp import web
 
+from watchlist import Watchlist, WatchlistError
+
 STATIC = Path(__file__).parent / "static"
 SOURCE = "Coinbase"
 TIMEFRAMES = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600, "6h": 21600, "1d": 86400}
 BARS = 300
 CACHE_SECONDS = 2
+QUOTES_SECONDS = 8  # how long watchlist prices are reused
+DAY_AGO_SECONDS = 60  # how long the 24-hours-ago price is reused
 QUOTES = ("USD", "USDC", "USDT")
 
 EXCHANGE = web.AppKey("exchange", object)
 CACHE = web.AppKey("cache", dict)
+WATCHLIST = web.AppKey("watchlist", object)
+BOARD = web.AppKey("board", object)
 
 
 class UnknownTicker(Exception):
@@ -60,6 +67,76 @@ async def load_chart(exchange, text, tf):
     }
 
 
+async def price_day_ago(exchange, pair):
+    """Last traded price 24 hours ago, or None if nothing traded in the 5 hours before that.
+
+    Coinbase's own 24-hour "open" is not used: it jumps by up to an hour's worth of prices.
+    """
+    target = time.time() - 86400
+    rows = await exchange.fetch_ohlcv(pair, "1m", since=int((target - (BARS - 1) * 60) * 1000), limit=BARS)
+    closed = [r for r in rows if r[0] / 1000 + 60 <= target]
+    return closed[-1][4] if closed else None
+
+
+class QuoteBoard:
+    """Last price and 24-hour change for every pair on the watchlist."""
+
+    def __init__(self, exchange):
+        self.exchange = exchange
+        self.lock = asyncio.Lock()
+        self.quotes = {}  # pair -> (when read, quote)
+        self.day_ago = {}  # pair -> (when read, price 24 hours ago)
+
+    async def _quote(self, pair):
+        ticker = await self.exchange.fetch_ticker(pair)
+        saved = self.day_ago.get(pair)
+        if not saved or time.monotonic() - saved[0] > DAY_AGO_SECONDS:
+            saved = self.day_ago[pair] = (time.monotonic(), await price_day_ago(self.exchange, pair))
+        price, before = ticker["last"], saved[1]
+        if price is None:
+            return {"pair": pair, "source": SOURCE, "error": "no price"}
+        change = price - before if before else None
+        return {
+            "pair": pair,
+            "source": SOURCE,
+            "price": price,
+            "priceTime": ticker["timestamp"],
+            "change": change,
+            "percent": change / before * 100 if before else None,
+        }
+
+    async def read(self, pairs):
+        """One entry per pair. A pair that fails carries an error and no numbers."""
+        async with self.lock:
+            down = False
+            slots = asyncio.Semaphore(3)  # leaves room for the chart's own requests
+
+            async def one(pair):
+                nonlocal down
+                saved = self.quotes.get(pair)
+                if saved and time.monotonic() - saved[0] < QUOTES_SECONDS:
+                    return saved[1]
+                async with slots:
+                    if down:
+                        return {"pair": pair, "source": SOURCE, "error": "source down"}
+                    try:
+                        quote = await self._quote(pair)
+                    except ccxt.NetworkError as e:
+                        down = True
+                        print(f"{SOURCE} failed: {type(e).__name__}: {str(e)[:200]}", flush=True)
+                        return {"pair": pair, "source": SOURCE, "error": "source down"}
+                    except ccxt.BaseError:
+                        return {"pair": pair, "source": SOURCE, "error": "not available"}
+                    self.quotes[pair] = (time.monotonic(), quote)
+                    return quote
+
+            try:
+                await self.exchange.load_markets()
+            except ccxt.BaseError:
+                down = True
+            return await asyncio.gather(*(one(p) for p in pairs))
+
+
 def problem(status, kind, message):
     return web.json_response({"error": kind, "message": message, "source": SOURCE}, status=status)
 
@@ -86,6 +163,39 @@ async def chart(request):
     return web.json_response(data)
 
 
+async def show_watchlist(request):
+    saved = request.app[WATCHLIST]
+    items = await request.app[BOARD].read(list(saved.pairs))
+    return web.json_response({"items": items, "notice": saved.notice, "source": SOURCE})
+
+
+async def edit_watchlist(request):
+    # Insisting on JSON stops other websites from editing the list through the browser.
+    if request.content_type != "application/json":
+        return problem(415, "bad_request", "Send JSON.")
+    try:
+        body = await request.json()
+        action, text = body["action"], str(body["symbol"])
+    except (ValueError, KeyError, TypeError):
+        return problem(400, "bad_request", "Use ADD or DEL and a coin.")
+    saved = request.app[WATCHLIST]
+    try:
+        if action == "add":
+            pair = find_market(await request.app[EXCHANGE].load_markets(), text)
+            saved.add(pair)
+        elif action == "del":
+            pair = saved.remove(text)
+        else:
+            return problem(400, "bad_request", "Use ADD or DEL and a coin.")
+    except UnknownTicker as e:
+        return problem(404, "unknown_ticker", f'"{e}" is not a coin on {SOURCE}. Stocks are not connected yet.')
+    except WatchlistError as e:
+        return problem(409, "watchlist", str(e))
+    except ccxt.BaseError:
+        return problem(502, "source_down", f"{SOURCE} is not answering, so {text.upper()[:30]} could not be checked. Nothing added.")
+    return web.json_response({"pair": pair, "pairs": saved.pairs})
+
+
 async def index(_request):
     return web.FileResponse(STATIC / "index.html")
 
@@ -97,12 +207,16 @@ async def no_browser_cache(request, handler):
     return response
 
 
-def make_app(exchange):
+def make_app(exchange, watchlist_file):
     app = web.Application(middlewares=[no_browser_cache])
     app[EXCHANGE] = exchange
     app[CACHE] = {}
+    app[WATCHLIST] = Watchlist(watchlist_file)
+    app[BOARD] = QuoteBoard(exchange)
     app.router.add_get("/", index)
     app.router.add_get("/api/chart", chart)
+    app.router.add_get("/api/watchlist", show_watchlist)
+    app.router.add_post("/api/watchlist", edit_watchlist)
     app.router.add_static("/static", STATIC)
 
     async def close(_app):
@@ -112,14 +226,16 @@ def make_app(exchange):
     return app
 
 
-async def start():
+async def start(watchlist_file):
     # Public data only: no keys are ever given to the exchange.
-    return make_app(ccxt.coinbaseexchange({"timeout": 8000, "aiohttp_trust_env": True}))
+    return make_app(ccxt.coinbaseexchange({"timeout": 8000, "aiohttp_trust_env": True}), watchlist_file)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8900)
-    port = parser.parse_args().port
+    parser.add_argument("--watchlist", default=Path(__file__).parent / "watchlist.json")
+    args = parser.parse_args()
+    port = args.port
     print(f"Market terminal: open http://127.0.0.1:{port}", flush=True)
-    web.run_app(start(), host="127.0.0.1", port=port, print=None)
+    web.run_app(start(args.watchlist), host="127.0.0.1", port=port, print=None)

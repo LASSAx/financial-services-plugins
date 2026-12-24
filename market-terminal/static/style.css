@@ -17,28 +17,55 @@ body { background: #000; color: var(--amber); font: 14px/1.35 ui-monospace, Cons
 #reply { min-height: 1.35em; padding: 0 4px; }
 #reply.bad, .down { color: var(--down); }
 .up { color: var(--up); }
-main { flex: 1; min-height: 0; display: flex; }
-.panel { flex: 1; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--line); }
+main { flex: 1; min-height: 0; display: flex; gap: 4px; }
+#chart-panel { flex: 1; }
+#watch-panel { flex: 0 0 450px; }
+.panel { min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--line); }
 .panel header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 4px 8px; }
 h1 { font-size: 16px; }
 #price { font-size: 22px; color: var(--white); }
 .info { font-size: 12px; }
 .bar { display: flex; align-items: stretch; gap: 14px; background: var(--menu); color: var(--white); padding-left: 8px; }
-.bar > span { align-self: center; white-space: nowrap; }
+.bar > span { align-self: center; padding: 4px 0; white-space: nowrap; }
 nav { display: flex; gap: 2px; }
 nav button { background: var(--tab); border: 0; border-radius: 0; color: var(--white); font: inherit; padding: 4px 12px; cursor: pointer; }
 nav button:hover { background: #5c718b; }
 nav button:focus-visible { outline: 2px solid var(--white); outline-offset: -2px; }
 nav button[aria-pressed=true] { background: var(--tab-on); color: #000; font-weight: bold; }
-#alert { background: var(--alert); color: var(--white); font-weight: bold; padding: 5px 8px; }
+.alert { background: var(--alert); color: var(--white); font-weight: bold; padding: 5px 8px; }
 #chart { flex: 1; min-height: 260px; position: relative; }
 .stale #chart { opacity: .4; }
 .stale #price { color: #9a9a9a; text-decoration: line-through; }
 .panel footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: 4px 8px; background: var(--navy); color: var(--white); }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { position: sticky; top: 0; background: var(--tab); color: var(--white); font-weight: normal; }
+th, td { text-align: right; padding: 3px 5px; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr { border-bottom: 1px solid var(--grid); }
+tbody tr:hover { background: var(--grid); }
+tbody tr.open { background: var(--navy); }
+td.last { color: var(--white); }
+tr.old td.last, tr.old td.up, tr.old td.down { color: #9a9a9a; text-decoration: line-through; }
+td button { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 2px 4px; }
+td:first-child button { font-weight: bold; padding-left: 0; }
+td button:hover { color: var(--white); }
+td button:focus-visible { outline: 2px solid var(--white); }
+.hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 1000px) {
+  html, body { height: auto; }
+  main { flex-direction: column; }
+  #chart-panel { order: -1; flex: none; height: 78vh; min-height: 420px; }
+  #watch-panel { flex: none; }
+}
 @media (max-width: 600px) {
   #clock { font-size: 12px; }
   .bar { padding: 0; }
-  .bar > span { display: none; }
+  .bar > span { padding: 6px 8px; }
+  #chart-panel .bar > span { display: none; }
+  table { font-size: 12px; }
+  th, td { padding: 3px; }
+  td button { min-height: 38px; min-width: 24px; }
   nav { width: 100%; }
   nav button { flex: 1; padding: 11px 0; }
 }

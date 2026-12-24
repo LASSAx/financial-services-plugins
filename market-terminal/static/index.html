@@ -10,11 +10,22 @@
 <body>
 <form id="command" autocomplete="off">
   <label for="ticker">CMD&gt;</label>
-  <input id="ticker" placeholder="Coin, then Enter" maxlength="30" autocapitalize="characters" spellcheck="false" autofocus>
+  <input id="ticker" placeholder="ETH or ADD DOGE" maxlength="30" autocapitalize="characters" spellcheck="false" autofocus>
   <span id="clock"></span>
 </form>
 <p id="reply" role="status"></p>
 <main>
+  <section id="watch-panel" class="panel">
+    <div class="bar"><span>Watchlist</span></div>
+    <p id="watch-alert" class="alert" role="alert" hidden></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Coin</th><th>Last</th><th>Chg 24h</th><th>Chg %</th><th>Source, time</th><th><span class="hidden-label">Remove</span></th></tr></thead>
+        <tbody id="watch-rows"></tbody>
+      </table>
+    </div>
+    <footer class="info"><span id="watch-info"></span></footer>
+  </section>
   <section id="chart-panel" class="panel">
     <header>
       <h1 id="pair">Loading</h1>
@@ -22,12 +33,13 @@
       <span id="price-info" class="info"></span>
     </header>
     <div class="bar"><span>Candle length</span><nav id="timeframes" aria-label="Candle length"></nav></div>
-    <p id="alert" role="alert" hidden></p>
+    <p id="alert" class="alert" role="alert" hidden></p>
     <div id="chart"></div>
     <footer class="info"><span id="chart-info"></span><span><b class="up">Green = up</b>, <b class="down">red = down</b>. Blue bars = volume.</span></footer>
   </section>
 </main>
 <script src="/static/lib/lightweight-charts-5.4.0.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/watchlist.js"></script>
 </body>
 </html>
