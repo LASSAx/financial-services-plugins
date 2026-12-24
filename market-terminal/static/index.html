@@ -15,6 +15,7 @@
 </form>
 <p id="reply" role="status"></p>
 <main>
+  <div id="side">
   <section id="watch-panel" class="panel">
     <div class="bar"><span>Watchlist</span></div>
     <p id="watch-alert" class="alert" role="alert" hidden></p>
@@ -26,6 +27,21 @@
     </div>
     <footer class="info"><span id="watch-info"></span></footer>
   </section>
+  <section id="book-panel" class="panel">
+    <div class="bar"><span>Order book <span id="book-pair"></span></span><nav id="book-ranges" aria-label="Distance from price"></nav></div>
+    <p id="book-alert" class="alert" role="alert" hidden></p>
+    <div id="book-body" hidden>
+      <p id="book-verdict"></p>
+      <div id="book-split" aria-hidden="true"><i></i></div>
+      <p id="book-totals"><span class="up"></span><span class="down"></span></p>
+      <table>
+        <thead><tr><th>Price to</th><th id="book-money"></th><th></th></tr></thead>
+        <tbody id="book-rows"></tbody>
+      </table>
+    </div>
+    <footer class="info"><span id="book-info"></span></footer>
+  </section>
+  </div>
   <section id="chart-panel" class="panel">
     <header>
       <h1 id="pair">Loading</h1>
@@ -41,5 +57,6 @@
 <script src="/static/lib/lightweight-charts-5.4.0.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/watchlist.js"></script>
+<script src="/static/orderbook.js"></script>
 </body>
 </html>

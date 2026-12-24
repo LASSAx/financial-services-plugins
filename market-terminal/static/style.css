@@ -19,7 +19,9 @@ body { background: #000; color: var(--amber); font: 14px/1.35 ui-monospace, Cons
 .up { color: var(--up); }
 main { flex: 1; min-height: 0; display: flex; gap: 4px; }
 #chart-panel { flex: 1; }
-#watch-panel { flex: 0 0 450px; }
+#side { flex: 0 0 450px; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+#watch-panel { flex: 1; min-height: 110px; }
+#book-panel { flex: none; }
 .panel { min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--line); }
 .panel header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 4px 8px; }
 h1 { font-size: 16px; }
@@ -51,16 +53,30 @@ td button { background: none; border: 0; font: inherit; color: inherit; cursor: 
 td:first-child button { font-weight: bold; padding-left: 0; }
 td button:hover { color: var(--white); }
 td button:focus-visible { outline: 2px solid var(--white); }
+#book-verdict { padding: 4px 8px 2px; color: var(--white); font-weight: bold; }
+#book-split { height: 10px; margin: 0 8px; background: var(--down); }
+#book-split i { display: block; height: 100%; background: var(--up); border-right: 2px solid #000; }
+#book-totals { display: flex; justify-content: space-between; padding: 2px 8px 4px; }
+#book-rows td { padding: 1px 5px; }
+#book-rows td:last-child { width: 45%; }
+#book-rows i { display: block; height: 11px; }
+#book-rows .buy i { background: var(--up); }
+#book-rows .sell i { background: var(--down); }
+#book-rows .middle td { text-align: left; color: var(--white); background: var(--navy); padding: 2px 5px; }
+#book-panel.stale #book-body { opacity: .4; }
 .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 1000px) {
   html, body { height: auto; }
   main { flex-direction: column; }
-  #chart-panel { order: -1; flex: none; height: 78vh; min-height: 420px; }
+  #side { display: contents; }
+  #chart-panel { order: -2; flex: none; height: 78vh; min-height: 420px; }
   #watch-panel { flex: none; }
+  #book-panel { order: -1; }
 }
 @media (max-width: 600px) {
-  #clock { font-size: 12px; }
+  #clock, #book-totals { font-size: 12px; }
   .bar { padding: 0; }
+  .bar { flex-wrap: wrap; gap: 0; }
   .bar > span { padding: 6px 8px; }
   #chart-panel .bar > span { display: none; }
   table { font-size: 12px; }

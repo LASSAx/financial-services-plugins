@@ -8,6 +8,7 @@ from pathlib import Path
 import ccxt.async_support as ccxt
 from aiohttp import web
 
+from orderbook import RANGES, EmptyBook, near_levels, summarize
 from watchlist import Watchlist, WatchlistError
 
 STATIC = Path(__file__).parent / "static"
@@ -16,11 +17,13 @@ TIMEFRAMES = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600, "6h": 21600, "1d": 86
 BARS = 300
 CACHE_SECONDS = 2
 QUOTES_SECONDS = 8  # how long watchlist prices are reused
+BOOK_SECONDS = 3
 DAY_AGO_SECONDS = 60  # how long the 24-hours-ago price is reused
 QUOTES = ("USD", "USDC", "USDT")
 
 EXCHANGE = web.AppKey("exchange", object)
 CACHE = web.AppKey("cache", dict)
+BOOKS = web.AppKey("books", dict)
 WATCHLIST = web.AppKey("watchlist", object)
 BOARD = web.AppKey("board", object)
 
@@ -163,6 +166,43 @@ async def chart(request):
     return web.json_response(data)
 
 
+async def load_book(exchange, books, text):
+    pair = find_market(await exchange.load_markets(), text)
+    saved = books.get(pair)
+    if saved and time.monotonic() - saved[0] < BOOK_SECONDS:
+        return saved[1]
+    # Level 2 is every waiting order, added up by price.
+    raw = await exchange.publicGetProductsIdBook({"id": exchange.market(pair)["id"], "level": 2})
+    book = {
+        "pair": pair,
+        "money": pair.split("/")[1],
+        "bookTime": exchange.parse8601(raw.get("time")),
+        "near": near_levels(raw),
+    }
+    books.clear()
+    books[pair] = (time.monotonic(), book)
+    return book
+
+
+async def order_book(request):
+    text = request.query.get("symbol", "")
+    percent = next((r for r in RANGES if str(r) == request.query.get("range", "0.5")), None)
+    if percent is None:
+        return problem(400, "bad_range", "Pick one of: " + " ".join(f"{r}%" for r in RANGES))
+    try:
+        book = await load_book(request.app[EXCHANGE], request.app[BOOKS], text)
+    except UnknownTicker as e:
+        return problem(404, "unknown_ticker", f'"{e}" is not a coin on {SOURCE}.')
+    except EmptyBook:
+        return problem(502, "empty", f"{SOURCE} shows no waiting orders on one side for {text.upper()[:30]}.")
+    except ccxt.BaseError as e:
+        print(f"{SOURCE} failed: {type(e).__name__}: {str(e)[:200]}", flush=True)
+        return problem(502, "source_down", f"{SOURCE} is not answering.")
+    return web.json_response({
+        "pair": book["pair"], "money": book["money"], "bookTime": book["bookTime"], "source": SOURCE, **summarize(book["near"], percent),
+    })
+
+
 async def show_watchlist(request):
     saved = request.app[WATCHLIST]
     items = await request.app[BOARD].read(list(saved.pairs))
@@ -211,10 +251,12 @@ def make_app(exchange, watchlist_file):
     app = web.Application(middlewares=[no_browser_cache])
     app[EXCHANGE] = exchange
     app[CACHE] = {}
+    app[BOOKS] = {}
     app[WATCHLIST] = Watchlist(watchlist_file)
     app[BOARD] = QuoteBoard(exchange)
     app.router.add_get("/", index)
     app.router.add_get("/api/chart", chart)
+    app.router.add_get("/api/book", order_book)
     app.router.add_get("/api/watchlist", show_watchlist)
     app.router.add_post("/api/watchlist", edit_watchlist)
     app.router.add_static("/static", STATIC)

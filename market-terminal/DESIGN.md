@@ -21,4 +21,7 @@ Coinbase serves old saved candles unless asked for an exact time window, so the 
 Coinbase's own 24-hour "open" proved unreliable (it does not start exactly 24 hours ago), so it is not used.
 Edited with `ADD` and `DEL`, or the x on a row. Saved in `watchlist.json` on this computer, never in git.
 
-**Later, one at a time:** order book, whale trades, stocks, SEC filings, DeFi TVL, strategy tester, AI analysts.
+**Step 3, order book (built):** follows the open coin. Adds up every order waiting on Coinbase within a chosen
+distance (0.1% to 5%) of the middle price. Called "about even" when neither side has more than 55%.
+
+**Later, one at a time:** whale trades, stocks, SEC filings, DeFi TVL, strategy tester, AI analysts.
