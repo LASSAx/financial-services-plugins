@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market terminal</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<form id="command" autocomplete="off">
+  <label for="ticker">CMD&gt;</label>
+  <input id="ticker" placeholder="Coin, then Enter" maxlength="30" autocapitalize="characters" spellcheck="false" autofocus>
+  <span id="clock"></span>
+</form>
+<p id="reply" role="status"></p>
+<main>
+  <section id="chart-panel" class="panel">
+    <header>
+      <h1 id="pair">Loading</h1>
+      <strong id="price"></strong>
+      <span id="price-info" class="info"></span>
+      <nav id="timeframes" aria-label="Candle length"></nav>
+    </header>
+    <p id="alert" role="alert" hidden></p>
+    <div id="chart"></div>
+    <footer class="info"><span id="chart-info"></span><span>Filled = up, hollow = down. Bars below = volume.</span></footer>
+  </section>
+</main>
+<script src="/static/lib/lightweight-charts-5.4.0.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
